@@ -30,10 +30,10 @@ Hardware provenance: the decimation path has run on a deployed HackRF receiver; 
 
 ## Persistent manual PPM slider
 
-The separate **Allow listeners to adjust shared PPM correction** device setting (`allow_live_ppm`) is disabled by default. When enabled on a supported driver, the receiver page shows a −6…+6 PPM slider with zero at its center, 0.01 steps, and an explicit zero-reset button. Loading the page does not change or round the saved value. Dragging previews the value; releasing saves it. The exact current value is displayed separately.
+The separate **Allow listeners to adjust shared PPM correction** device setting (`allow_live_ppm`) is disabled by default. When enabled on a supported driver, the receiver page shows a −6…+6 PPM slider (−60…+60 for HackRF) with zero at its center, 0.01 steps, and an explicit zero-reset button. Loading the page does not change or round the saved value. Dragging previews the value; releasing saves it. The exact current value is displayed separately.
 
 Corrections are stored per device, not per browser or profile, and survive restart. The server validates the receiver identity, limits and expected previous value to reject stale-tab edits. It atomically replaces the settings file while preserving other settings and file ownership/mode; a failed save rolls back the live property. Changing correction affects every listener on that device.
 
 This does **not** enable PPM support in a driver that lacks it. In particular, upstream SoapyHackRF/OpenWebRX combinations declaring no PPM support will not show the slider; custom installations with native correction support can expose it through their device description. Automated calibration is not included.
 
-Saved legacy corrections outside ±6 are not clamped or rewritten during loading/upgrades. The exact value is displayed with an out-of-range notice; an explicit slider move replaces it with a value inside ±6.
+Saved legacy corrections outside the receiver-specific range are not clamped or rewritten during loading/upgrades. The exact value is displayed with an out-of-range notice; an explicit slider move replaces it with a value inside its permitted range.

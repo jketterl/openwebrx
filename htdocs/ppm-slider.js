@@ -9,7 +9,12 @@ window.PpmSlider = (function () {
         if (!root) return;
         root.toggle(state.ppm_control === true);
         var value = Number(state.ppm || 0);
-        $("#openwebrx-ppm-range-notice").toggle(value < -6 || value > 6);
+        var limit = state.sdr_type === "HackrfSource" ? 60 : 6;
+        $('#openwebrx-ppm-slider').attr({min: -limit, max: limit});
+        $('#openwebrx-ppm-min').text('−' + limit);
+        $('#openwebrx-ppm-max').text('+' + limit);
+        $('#openwebrx-ppm-range-notice').text('Saved correction is outside ±' + limit +
+            ' PPM. Moving the slider replaces it.').toggle(value < -limit || value > limit);
         if (!editing && !pending) {
             $('#openwebrx-ppm-slider').val(value);
             $('#openwebrx-ppm-slider-value').text(text(value));
@@ -51,7 +56,7 @@ window.PpmSlider = (function () {
         root = $('<section id="openwebrx-ppm-slider-control" style="display:none;margin:5px 0;padding:6px;border:1px solid #777;border-radius:4px;font-size:11px">' +
             '<div style="display:flex;justify-content:space-between"><label for="openwebrx-ppm-slider">Frequency correction</label><output id="openwebrx-ppm-slider-value"></output></div>' +
             '<input id="openwebrx-ppm-slider" type="range" min="-6" max="6" step="0.01" value="0" aria-label="Receiver frequency correction in PPM" style="width:100%;margin:5px 0">' +
-            '<div style="display:flex;justify-content:space-between"><span>−6</span><button id="openwebrx-ppm-zero" type="button" title="Set and save zero PPM">0</button><span>+6</span></div>' +
+            '<div style="display:flex;justify-content:space-between"><span id="openwebrx-ppm-min">−6</span><button id="openwebrx-ppm-zero" type="button" title="Set and save zero PPM">0</button><span id="openwebrx-ppm-max">+6</span></div>' +
             '<div id="openwebrx-ppm-range-notice" style="display:none;margin:4px 0;color:#ffe39a">Saved correction is outside ±6 PPM. Moving the slider replaces it.</div>' +
             '<div id="openwebrx-ppm-slider-status" role="status" style="margin-top:4px;color:#ccc">Shared receiver · remembered</div></section>');
         $('#openwebrx-panel-receiver .openwebrx-modes').before(root);

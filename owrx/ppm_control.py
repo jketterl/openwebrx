@@ -19,11 +19,11 @@ def supports_ppm(source):
     return SdrDeviceDescription.getByType(source.getProps()["type"]).supportsPpm()
 
 
-def normalize_ppm(value):
+def normalize_ppm(value, limit=6):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError("PPM must be a number")
-    if not math.isfinite(value) or not -6 <= value <= 6:
-        raise ValueError("PPM must be between -6 and +6")
+    if not math.isfinite(value) or not -limit <= value <= limit:
+        raise ValueError("PPM must be between -{0} and +{0}".format(limit))
     return float(value)
 
 
@@ -32,7 +32,8 @@ def set_receiver_ppm(source, params, *, allowed):
         raise ValueError("Manual PPM control is unavailable for this receiver")
     if not isinstance(params, dict) or params.get("receiver") != source.getId():
         raise ValueError("Receiver changed; refresh the correction before applying")
-    value = normalize_ppm(params.get("ppm"))
+    limit = 60 if source.__class__.__name__ == "HackrfSource" else 6
+    value = normalize_ppm(params.get("ppm"), limit)
     expected = params.get("expected_ppm")
     if isinstance(expected, bool) or not isinstance(expected, (int, float)) or not math.isfinite(expected):
         raise ValueError("Current correction is required")

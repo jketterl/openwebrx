@@ -63,6 +63,23 @@ const { chromium } = require('playwright'),
         '-53.676003 ppm',
     );
     assert.equal(await p.locator('#openwebrx-ppm-range-notice').isVisible(), true);
+    const writesBeforeConfig = await p.evaluate(() => sent.length);
+    await p.evaluate(() => PpmSlider.config({
+        sdr_id: 'hackrf', sdr_type: 'HackrfSource',
+        ppm: -53.676003, ppm_control: true,
+    }));
+    assert.equal(await p.locator('#openwebrx-ppm-slider').getAttribute('min'), '-60');
+    assert.equal(await p.locator('#openwebrx-ppm-slider').getAttribute('max'), '60');
+    assert.equal(await p.locator('#openwebrx-ppm-min').textContent(), '−60');
+    assert.equal(await p.locator('#openwebrx-ppm-max').textContent(), '+60');
+    assert.equal(await p.locator('#openwebrx-ppm-slider-value').textContent(), '-53.676003 ppm');
+    assert.equal(await p.locator('#openwebrx-ppm-range-notice').isVisible(), false);
+    await p.evaluate(() => PpmSlider.config({
+        sdr_id: 'rsp1a', sdr_type: 'SdrplaySource', ppm: 1.82, ppm_control: true,
+    }));
+    assert.equal(await p.locator('#openwebrx-ppm-slider').getAttribute('min'), '-6');
+    assert.equal(await p.locator('#openwebrx-ppm-slider').getAttribute('max'), '6');
+    assert.equal(await p.evaluate(() => sent.length), writesBeforeConfig);
     await p.evaluate(() => PpmSlider.config({ ppm_control: false }));
     assert.equal(
         await p.locator('#openwebrx-ppm-slider-control').isVisible(),
