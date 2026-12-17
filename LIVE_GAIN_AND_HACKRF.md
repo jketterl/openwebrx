@@ -1,0 +1,29 @@
+# Shared live gain and HackRF narrowband profiles
+
+## Live gain is opt-in
+
+In the RTL-SDR, SDRplay or HackRF device settings, enable **Allow listeners to adjust shared gain** (`allow_live_gain: true`) only if all listeners should be able to change that device's gain. The default is disabled. The server checks this setting and the active receiver type on every request. The controls affect all listeners on the receiver; they are not independent per-browser gain or volume controls. Changes update the existing `rf_gain` property and are broadcast through the normal receiver configuration subscription. A slider change does not write configuration to disk, although a subsequent administrator save may persist the current property value.
+
+Supported controls:
+
+- R820T/R820T2 RTL-SDR: discrete gain steps from 0 to 49.6 dB. Other RTL tuner gain tables are not supported by this UI.
+- SDRplay RSP1A: aggregate manual gain from 0 to 48 dB, not individual RFGR/IFGR stages. Other SDRplay models/ranges are not qualified for this UI.
+- HackRF: LNA 0–40 dB in 8 dB steps, AMP 0/14 dB, VGA 0–62 dB in 2 dB steps.
+
+Manual adjustment replaces the current manual/automatic gain selection. Gain updates are sent when a slider change is committed, not continuously while dragging. Invalid values and actions for a different receiver type are rejected without modifying gain.
+
+## HackRF 250 and 500 kS/s output
+
+Profiles can now select 250,000 or 500,000 complex samples/second. These are actual post-filter IQ output rates, not waterfall-only zoom. Both use a 2 MS/s hardware stream and the existing pycsdr `FirDecimate` module (factors 8 and 4 respectively) before any receiver DSP readers. Existing 1–20 MS/s profiles retain their original hardware rate and bypass the extra filter.
+
+Switches into/out of narrowband mode, and between the two narrow rates, restart the source through its normal lifecycle so consumers reconnect to a correctly rated buffer. Frequency/gain changes do not restart it. Repeated narrow-rate property events send the physical rate to the connector, not the output rate.
+
+This patch does not enable native HackRF PPM correction: support depends on the installed SoapyHackRF version. It also does not change SDRplay calibration, install transcription components, change saved profiles, or enable live gain on existing installations.
+
+## Testing
+
+`python3 -m unittest discover -s test -v`
+
+The source tests require the normal OpenWebRX runtime dependencies (including pycsdr) and NumPy for the deterministic IQ fixture. No SDR hardware is opened by these tests. The fixture checks output sample count, wanted-tone amplitude, alias rejection, source transition handling, configuration ranges, gain validation and default-disabled/device-mismatch behavior. With Playwright and Chromium installed, `node test/live_gain_browser.cjs` exercises actual UI gain visibility and emitted messages for all three device types (Chromium executable defaults to `/usr/bin/chromium`).
+
+Hardware provenance: the decimation path has run on a deployed HackRF receiver; the aggregate SDRplay controls have run on an RSP1A. The upstream port adds the opt-in guard and removes automatic configuration persistence. RTL support has validation/browser coverage but no new physical RTL-SDR test in this change. Upstream acceptance remains subject to maintainer review.
