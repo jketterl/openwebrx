@@ -30,7 +30,7 @@ Hardware provenance: the decimation path has run on a deployed HackRF receiver; 
 
 ## Persistent manual PPM slider
 
-The separate **Allow listeners to adjust shared PPM correction** device setting (`allow_live_ppm`) is disabled by default. When enabled on a supported driver, the receiver page shows a −6…+6 PPM slider (−150…+150 for HackRF) with zero at its center, 0.01 steps, and an explicit zero-reset button. Loading the page does not change or round the saved value. Dragging previews the value; releasing saves it. The exact current value is displayed separately.
+The separate **Allow listeners to adjust shared PPM correction** device setting (`allow_live_ppm`) is disabled by default. When enabled on a supported driver, the receiver page shows a −6…+6 PPM slider (−60…+60 for HackRF) with zero at its center, 0.01 steps, and an explicit zero-reset button. Loading the page does not change or round the saved value. Dragging previews the value; releasing saves it. The exact current value is displayed separately.
 
 Corrections are stored per device, not per browser or profile, and survive restart. The server validates the receiver identity, limits and expected previous value to reject stale-tab edits. It atomically replaces the settings file while preserving other settings and file ownership/mode; a failed save rolls back the live property. Changing correction affects every listener on that device.
 

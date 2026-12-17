@@ -37,7 +37,7 @@ class LiveGainDeviceDescription:
             CheckboxInput(
                 "allow_live_ppm",
                 "Allow listeners to adjust shared PPM correction",
-                infotext="Disabled by default. Allows ±6 PPM, or ±150 PPM for HackRF. "
+                infotext="Disabled by default. Allows ±6 PPM, or ±60 PPM for HackRF. "
                 + "Changes affect all listeners and are remembered per device on disk. "
                 + "Only available when the device driver supports PPM correction.",
             )
