@@ -10,9 +10,12 @@ const assert = require('assert/strict');
     });
     const page = await browser.newPage();
     const html = fs.readFileSync(root + 'htdocs/index.html', 'utf8');
-    const start = html.indexOf('<div id="openwebrx-hackrf-live-gain">');
+    const start = html.indexOf('<div id="openwebrx-hackrf-live-gain"');
     const end = html.indexOf('<div class="openwebrx-panel-line">', start);
     await page.setContent(html.slice(start, end));
+    // Safe initial state even before scripts/styles load or receiver identification arrives.
+    assert.equal(await page.locator('#openwebrx-hackrf-live-gain').isVisible(), false);
+    assert.equal(await page.locator('#openwebrx-live-gain').isVisible(), false);
     await page.addStyleTag({ path: root + 'htdocs/css/openwebrx.css' });
     await page.addScriptTag({ path: root + 'htdocs/lib/jquery-3.2.1.min.js' });
     const js = fs.readFileSync(root + 'htdocs/openwebrx.js', 'utf8');
