@@ -27,16 +27,16 @@ class PpmTests(unittest.TestCase):
     def test_hackrf_limits_are_selected_by_actual_receiver(self):
         original=self.source
         self.source=type('HackrfSource',(),{'getId':lambda s:'one','getProps':lambda s:self.data['sdrs']['one']})()
-        for value in (-60,60,-53.676003):
+        for value in (-150,150,-53.676003):
             previous=self.data['sdrs']['one']['ppm']
             set_receiver_ppm(self.source,self.params(value,expected_ppm=previous),allowed=True)
             self.assertEqual(json.loads(self.path.read_text())['sdrs']['one']['ppm'],value)
-        for value in (-60.01,60.01):
+        for value in (-150.01,150.01):
             with self.assertRaises(ValueError):
                 set_receiver_ppm(self.source,self.params(value,expected_ppm=-53.676003),allowed=True)
         # A client-provided type cannot enlarge another receiver's permitted range.
         with self.assertRaises(ValueError):
-            set_receiver_ppm(original,self.params(60,expected_ppm=-53.676003,sdr_type='HackrfSource'),allowed=True)
+            set_receiver_ppm(original,self.params(150,expected_ppm=-53.676003,sdr_type='HackrfSource'),allowed=True)
     def test_limits_and_fractional(self):
         for v in [-6,0,6,1.498111]:self.assertEqual(normalize_ppm(v),v)
         for v in [-6.01,6.01,True,None,'1',float('nan'),float('inf')]:

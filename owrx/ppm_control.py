@@ -32,7 +32,7 @@ def set_receiver_ppm(source, params, *, allowed):
         raise ValueError("Manual PPM control is unavailable for this receiver")
     if not isinstance(params, dict) or params.get("receiver") != source.getId():
         raise ValueError("Receiver changed; refresh the correction before applying")
-    limit = 60 if source.__class__.__name__ == "HackrfSource" else 6
+    limit = 150 if source.__class__.__name__ == "HackrfSource" else 6
     value = normalize_ppm(params.get("ppm"), limit)
     expected = params.get("expected_ppm")
     if isinstance(expected, bool) or not isinstance(expected, (int, float)) or not math.isfinite(expected):

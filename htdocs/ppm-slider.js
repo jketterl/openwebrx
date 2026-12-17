@@ -9,7 +9,7 @@ window.PpmSlider = (function () {
         if (!root) return;
         root.toggle(state.ppm_control === true);
         var value = Number(state.ppm || 0);
-        var limit = state.sdr_type === "HackrfSource" ? 60 : 6;
+        var limit = state.sdr_type === "HackrfSource" ? 150 : 6;
         $('#openwebrx-ppm-slider').attr({min: -limit, max: limit});
         $('#openwebrx-ppm-min').text('−' + limit);
         $('#openwebrx-ppm-max').text('+' + limit);
