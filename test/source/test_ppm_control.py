@@ -15,13 +15,22 @@ class PpmTests(unittest.TestCase):
             p=patch(target,**options);m=p.start();self.addCleanup(p.stop)
             if target.endswith('CoreConfig'):m.return_value.get_data_directory.return_value=self.tmp.name
     def params(self,value,**kwargs):return {'receiver':'one','expected_ppm':1.498111,'ppm':value,**kwargs}
+    def test_existing_outside_range_is_preserved_until_explicit_edit(self):
+        self.data['sdrs']['one']['ppm']=-53.676003
+        self.path.write_text(json.dumps(self.data))
+        raw=self.path.read_bytes()
+        with self.assertRaises(ValueError):
+            set_receiver_ppm(self.source,self.params(-53.676003,expected_ppm=-53.676003),allowed=True)
+        self.assertEqual(self.path.read_bytes(),raw)
+        set_receiver_ppm(self.source,self.params(-5.5,expected_ppm=-53.676003),allowed=True)
+        self.assertEqual(json.loads(self.path.read_text())['sdrs']['one']['ppm'],-5.5)
     def test_limits_and_fractional(self):
-        for v in [-150,0,150,1.498111]:self.assertEqual(normalize_ppm(v),v)
-        for v in [-150.01,150.01,True,None,'1',float('nan'),float('inf')]:
+        for v in [-6,0,6,1.498111]:self.assertEqual(normalize_ppm(v),v)
+        for v in [-6.01,6.01,True,None,'1',float('nan'),float('inf')]:
             with self.assertRaises(ValueError):normalize_ppm(v)
     def test_persist_and_reload_only_selected_receiver(self):
-        set_receiver_ppm(self.source,self.params(-12.34),allowed=True)
-        saved=json.loads(self.path.read_text());self.assertEqual(saved['sdrs']['one']['ppm'],-12.34)
+        set_receiver_ppm(self.source,self.params(-2.34),allowed=True)
+        saved=json.loads(self.path.read_text());self.assertEqual(saved['sdrs']['one']['ppm'],-2.34)
         self.assertEqual(saved['sdrs']['two']['ppm'],-53.676003)
         self.assertEqual(saved['sdrs']['one']['profiles'],self.data['sdrs']['one']['profiles'])
         self.assertEqual(saved['other'],'preserve');self.assertEqual(self.path.stat().st_mode&0o777,0o640)

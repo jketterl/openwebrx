@@ -9,6 +9,7 @@ window.PpmSlider = (function () {
         if (!root) return;
         root.toggle(state.ppm_control === true);
         var value = Number(state.ppm || 0);
+        $("#openwebrx-ppm-range-notice").toggle(value < -6 || value > 6);
         if (!editing && !pending) {
             $('#openwebrx-ppm-slider').val(value);
             $('#openwebrx-ppm-slider-value').text(text(value));
@@ -49,8 +50,9 @@ window.PpmSlider = (function () {
     $(function () {
         root = $('<section id="openwebrx-ppm-slider-control" style="display:none;margin:5px 0;padding:6px;border:1px solid #777;border-radius:4px;font-size:11px">' +
             '<div style="display:flex;justify-content:space-between"><label for="openwebrx-ppm-slider">Frequency correction</label><output id="openwebrx-ppm-slider-value"></output></div>' +
-            '<input id="openwebrx-ppm-slider" type="range" min="-150" max="150" step="0.01" value="0" aria-label="Receiver frequency correction in PPM" style="width:100%;margin:5px 0">' +
-            '<div style="display:flex;justify-content:space-between"><span>−150</span><button id="openwebrx-ppm-zero" type="button" title="Set and save zero PPM">0</button><span>+150</span></div>' +
+            '<input id="openwebrx-ppm-slider" type="range" min="-6" max="6" step="0.01" value="0" aria-label="Receiver frequency correction in PPM" style="width:100%;margin:5px 0">' +
+            '<div style="display:flex;justify-content:space-between"><span>−6</span><button id="openwebrx-ppm-zero" type="button" title="Set and save zero PPM">0</button><span>+6</span></div>' +
+            '<div id="openwebrx-ppm-range-notice" style="display:none;margin:4px 0;color:#ffe39a">Saved correction is outside ±6 PPM. Moving the slider replaces it.</div>' +
             '<div id="openwebrx-ppm-slider-status" role="status" style="margin-top:4px;color:#ccc">Shared receiver · remembered</div></section>');
         $('#openwebrx-panel-receiver .openwebrx-modes').before(root);
         $('#openwebrx-ppm-slider').on('pointerdown keydown', begin).on('input', function () {

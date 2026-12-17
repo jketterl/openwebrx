@@ -22,8 +22,8 @@ def supports_ppm(source):
 def normalize_ppm(value):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError("PPM must be a number")
-    if not math.isfinite(value) or not -150 <= value <= 150:
-        raise ValueError("PPM must be between -150 and +150")
+    if not math.isfinite(value) or not -6 <= value <= 6:
+        raise ValueError("PPM must be between -6 and +6")
     return float(value)
 
 
