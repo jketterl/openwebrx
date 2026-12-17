@@ -853,6 +853,7 @@ function on_ws_recv(evt) {
                 switch (json.type) {
                     case "config":
                         var config = json['value'];
+                        if (window.PpmSlider) PpmSlider.config(config);
                         updateLiveGainControls(config);
                         updateHackrfGainControls(config);
                         if ('waterfall_colors' in config)
@@ -1007,6 +1008,9 @@ function on_ws_recv(evt) {
                         })) {
                             secondary_demod_push_data(value);
                         }
+                        break;
+                    case 'ppm_control':
+                        if (window.PpmSlider) PpmSlider.result(json.value);
                         break;
                     case 'log_message':
                         divlog(json['value'], true);

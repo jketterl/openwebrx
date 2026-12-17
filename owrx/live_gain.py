@@ -33,8 +33,15 @@ class LiveGainDeviceDescription:
                 infotext="Disabled by default. Changes affect all listeners on this device. "
                 + "Live controls support R820T/R820T2 RTL-SDR, RSP1A aggregate gain and HackRF stages. "
                 + "Use only with matching hardware. Changes are not automatically saved to disk.",
+            ),
+            CheckboxInput(
+                "allow_live_ppm",
+                "Allow listeners to adjust shared PPM correction",
+                infotext="Disabled by default. Allows changes from -150 to +150 PPM. "
+                + "Changes affect all listeners and are remembered per device on disk. "
+                + "Only available when the device driver supports PPM correction.",
             )
         ]
 
     def getDeviceOptionalKeys(self):
-        return super().getDeviceOptionalKeys() + ["allow_live_gain"]
+        return super().getDeviceOptionalKeys() + ["allow_live_gain", "allow_live_ppm"]

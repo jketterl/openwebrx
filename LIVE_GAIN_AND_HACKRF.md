@@ -27,3 +27,11 @@ This patch does not enable native HackRF PPM correction: support depends on the 
 The source tests require the normal OpenWebRX runtime dependencies (including pycsdr) and NumPy for the deterministic IQ fixture. No SDR hardware is opened by these tests. The fixture checks output sample count, wanted-tone amplitude, alias rejection, source transition handling, configuration ranges, gain validation and default-disabled/device-mismatch behavior. With Playwright and Chromium installed, `node test/live_gain_browser.cjs` exercises actual UI gain visibility and emitted messages for all three device types (Chromium executable defaults to `/usr/bin/chromium`).
 
 Hardware provenance: the decimation path has run on a deployed HackRF receiver; the aggregate SDRplay controls have run on an RSP1A. The upstream port adds the opt-in guard and removes automatic configuration persistence. RTL support has validation/browser coverage but no new physical RTL-SDR test in this change. Upstream acceptance remains subject to maintainer review.
+
+## Persistent manual PPM slider
+
+The separate **Allow listeners to adjust shared PPM correction** device setting (`allow_live_ppm`) is disabled by default. When enabled on a supported driver, the receiver page shows a −150…+150 PPM slider with zero at its center, 0.01 steps, and an explicit zero-reset button. Loading the page does not change or round the saved value. Dragging previews the value; releasing saves it. The exact current value is displayed separately.
+
+Corrections are stored per device, not per browser or profile, and survive restart. The server validates the receiver identity, limits and expected previous value to reject stale-tab edits. It atomically replaces the settings file while preserving other settings and file ownership/mode; a failed save rolls back the live property. Changing correction affects every listener on that device.
+
+This does **not** enable PPM support in a driver that lacks it. In particular, upstream SoapyHackRF/OpenWebRX combinations declaring no PPM support will not show the slider; custom installations with native correction support can expose it through their device description. Automated calibration is not included.

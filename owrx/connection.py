@@ -1,3 +1,4 @@
+from owrx.ppm_control import supports_ppm, set_receiver_ppm
 from owrx.details import ReceiverDetails
 from owrx.dsp import DspManager
 from owrx.cpu import CpuUsageThread
@@ -116,6 +117,8 @@ class OpenWebRxClient(Client, metaclass=ABCMeta):
 
 class OpenWebRxReceiverClient(OpenWebRxClient, SdrSourceEventClient):
     sdr_config_keys = [
+        "ppm",
+        "allow_live_ppm",
         "rf_gain",
         "allow_live_gain",
         "waterfall_levels",
@@ -204,6 +207,10 @@ class OpenWebRxReceiverClient(OpenWebRxClient, SdrSourceEventClient):
                     "allow_live_gain" in self.sdr.getProps()
                     and self.sdr.getProps()["allow_live_gain"] is True
                 )
+            config["ppm_control"] = (
+                supports_ppm(self.sdr) and "allow_live_ppm" in self.sdr.getProps()
+                and self.sdr.getProps()["allow_live_ppm"] is True
+            )
             self.write_config(config)
 
         def sendBookmarks(*args):
@@ -304,6 +311,9 @@ class OpenWebRxReceiverClient(OpenWebRxClient, SdrSourceEventClient):
                         self.setSdr(profile[0])
                         self.sdr.activateProfile(profile[1])
                 elif message["type"] == "sdrcontrol":
+                    if message.get("action") == "set_ppm":
+                        self.setManualPpm(message.get("params"))
+                        return
                     if self.sdr is not None:
                         try:
                             set_live_gain(self.sdr, message.get("action"), message.get("params"))
@@ -320,6 +330,20 @@ class OpenWebRxReceiverClient(OpenWebRxClient, SdrSourceEventClient):
 
         except json.JSONDecodeError:
             logger.warning("message is not json: {0}".format(message))
+
+    def setManualPpm(self, params):
+        receiver = self.sdr.getId() if self.sdr is not None else None
+        allowed = (self.sdr is not None and "allow_live_ppm" in self.sdr.getProps()
+                   and self.sdr.getProps()["allow_live_ppm"] is True)
+        try:
+            value = set_receiver_ppm(self.sdr, params, allowed=allowed)
+            self.send({"type": "ppm_control", "value": {"receiver": receiver, "ppm": value, "saved": True}})
+        except (TypeError, ValueError) as error:
+            self.send({"type": "ppm_control", "value": {"receiver": receiver, "saved": False, "message": str(error)}})
+        except Exception:
+            logger.exception("Could not save manual PPM correction")
+            self.send({"type": "ppm_control", "value": {"receiver": receiver, "saved": False,
+                       "message": "Could not save correction; check the receiver log"}})
 
     def setSdr(self, id=None):
         next = None
