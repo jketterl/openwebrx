@@ -16,7 +16,8 @@ const { chromium } = require('playwright'),
         path: path.join(root, 'htdocs/lib/jquery-3.2.1.min.js'),
     });
     await p.addScriptTag({ path: path.join(root, 'htdocs/ppm-slider.js') });
-    await p.locator('#openwebrx-ppm-slider').waitFor({ state: 'attached' });
+    await p.locator('#openwebrx-ppm-exact').waitFor({ state: 'attached' });
+    assert.equal(await p.locator('input[type=range]').count(),0);
     await p.evaluate(() => {
         window.sent = [];
         window.ws = {
@@ -31,15 +32,15 @@ const { chromium } = require('playwright'),
     );
     assert.equal(await p.evaluate(() => sent.length), 0);
     assert.equal(
-        await p.locator('#openwebrx-ppm-slider').getAttribute('min'),
+        await p.locator('#openwebrx-ppm-exact').getAttribute('min'),
         '-6',
     );
     assert.equal(
-        await p.locator('#openwebrx-ppm-slider').getAttribute('max'),
+        await p.locator('#openwebrx-ppm-exact').getAttribute('max'),
         '6',
     );
-    await p.locator('#openwebrx-ppm-slider').fill('-2.34');
-    await p.locator('#openwebrx-ppm-slider').dispatchEvent('change');
+    await p.locator('#openwebrx-ppm-exact').fill('-2.34');
+    await p.locator('#openwebrx-ppm-apply').click();
     assert.deepEqual(await p.evaluate(() => sent.pop()), {
         type: 'sdrcontrol',
         action: 'set_ppm',
@@ -68,8 +69,8 @@ const { chromium } = require('playwright'),
         sdr_id: 'hackrf', sdr_type: 'HackrfSource',
         ppm: -53.676003, ppm_control: true,
     }));
-    assert.equal(await p.locator('#openwebrx-ppm-slider').getAttribute('min'), '-60');
-    assert.equal(await p.locator('#openwebrx-ppm-slider').getAttribute('max'), '60');
+    assert.equal(await p.locator('#openwebrx-ppm-exact').getAttribute('min'), '-60');
+    assert.equal(await p.locator('#openwebrx-ppm-exact').getAttribute('max'), '60');
     assert.equal(await p.locator('#openwebrx-ppm-min').textContent(), '−60');
     assert.equal(await p.locator('#openwebrx-ppm-max').textContent(), '+60');
     assert.equal(await p.locator('#openwebrx-ppm-slider-value').textContent(), '-53.676003 ppm');
@@ -77,16 +78,55 @@ const { chromium } = require('playwright'),
     await p.evaluate(() => PpmSlider.config({
         sdr_id: 'rsp1a', sdr_type: 'SdrplaySource', ppm: 1.82, ppm_control: true,
     }));
-    assert.equal(await p.locator('#openwebrx-ppm-slider').getAttribute('min'), '-6');
-    assert.equal(await p.locator('#openwebrx-ppm-slider').getAttribute('max'), '6');
+    assert.equal(await p.locator('#openwebrx-ppm-exact').getAttribute('min'), '-6');
+    assert.equal(await p.locator('#openwebrx-ppm-exact').getAttribute('max'), '6');
     assert.equal(await p.evaluate(() => sent.length), writesBeforeConfig);
+    // Exact entry is a draft until Apply/Enter, and preserves sub-slider precision.
+    await p.evaluate(() => { sent.length=0; PpmSlider.config({sdr_id:'hackrf',sdr_type:'HackrfSource',ppm:-52.12,ppm_control:true}); });
+    assert.equal(await p.locator('#openwebrx-ppm-exact').inputValue(), '-52.12');
+    await p.locator('#openwebrx-ppm-exact').fill('-52.123456');
+    await p.locator('#openwebrx-ppm-exact').blur();
+    assert.equal(await p.evaluate(()=>sent.length),0);
+    await p.locator('#openwebrx-ppm-apply').click();
+    assert.deepEqual(await p.evaluate(()=>sent.pop().params), {receiver:'hackrf',expected_ppm:-52.12,ppm:-52.123456});
+    assert.equal(await p.locator('#openwebrx-ppm-increase').isDisabled(),true);
+    await p.evaluate(()=>PpmSlider.result({receiver:'hackrf',ppm:-52.123456,saved:true}));
+    await p.locator('#openwebrx-ppm-increase').click();
+    assert.equal(await p.evaluate(()=>sent.pop().params.ppm),-52.113456);
+    await p.evaluate(()=>PpmSlider.result({receiver:'hackrf',ppm:-52.113456,saved:true}));
+    await p.locator('#openwebrx-ppm-decrease').click();
+    assert.equal(await p.evaluate(()=>sent.pop().params.ppm),-52.123456);
+    await p.evaluate(()=>PpmSlider.result({receiver:'hackrf',ppm:-52.123456,saved:true}));
+    await p.locator('#openwebrx-ppm-exact').fill('-52.123');
+    await p.locator('#openwebrx-ppm-exact').press('Enter');
+    assert.equal(await p.evaluate(()=>sent.pop().params.ppm),-52.123);
+    await p.evaluate(()=>PpmSlider.result({receiver:'hackrf',ppm:-52.123,saved:true}));
+    for (const invalid of ['', '60.01', '-60.01']) {
+        await p.locator('#openwebrx-ppm-exact').fill(invalid);
+        await p.locator('#openwebrx-ppm-apply').click();
+        assert.equal(await p.evaluate(()=>sent.length),0);
+    }
+    await p.locator('#openwebrx-ppm-exact').press('Escape');
+    assert.equal(await p.locator('#openwebrx-ppm-exact').inputValue(),'-52.123');
+    await p.evaluate(()=>PpmSlider.config({ppm:60}));
+    assert.equal(await p.locator('#openwebrx-ppm-increase').isDisabled(),true);
+    await p.evaluate(()=>PpmSlider.config({ppm:-60}));
+    assert.equal(await p.locator('#openwebrx-ppm-decrease').isDisabled(),true);
+    await p.evaluate(()=>PpmSlider.config({sdr_id:'rsp1a',sdr_type:'SdrplaySource',ppm:1.23}));
+    assert.equal(await p.locator('#openwebrx-ppm-exact').getAttribute('max'),'6');
+    await p.locator('#openwebrx-ppm-exact').fill('1.234567');
+    await p.evaluate(()=>PpmSlider.config({ppm:1.24}));
+    await p.locator('#openwebrx-ppm-apply').click();
+    assert.equal(await p.evaluate(()=>sent.pop().params.expected_ppm),1.23);
+    await p.evaluate(()=>PpmSlider.result({receiver:'rsp1a',saved:false,message:'Correction changed'}));
+    assert.equal(await p.locator('#openwebrx-ppm-exact').inputValue(),'1.24');
     await p.evaluate(() => PpmSlider.config({ ppm_control: false }));
     assert.equal(
         await p.locator('#openwebrx-ppm-slider-control').isVisible(),
         false,
     );
     console.log(
-        'PASS slider range, exact initial values, no automatic writes, save/reset, receiver switch and disabled state',
+        'PASS exact entry, fine buttons, boundaries, stale drafts, exact field range, exact initial values, no automatic writes, save/reset, receiver switch and disabled state',
     );
     await b.close();
 })();
