@@ -1,3 +1,4 @@
+from owrx.live_gain import LiveGainDeviceDescription
 from owrx.source.soapy import SoapyConnectorSource, SoapyConnectorDeviceDescription
 from owrx.form.input import Input, CheckboxInput
 from owrx.form.input.device import BiasTeeInput
@@ -23,7 +24,7 @@ class SdrplaySource(SoapyConnectorSource):
         return "sdrplay"
 
 
-class SdrplayDeviceDescription(SoapyConnectorDeviceDescription):
+class SdrplayDeviceDescription(LiveGainDeviceDescription, SoapyConnectorDeviceDescription):
     def getName(self):
         return "SDRPlay device (RSP1, RSP2, RSPDuo, RSPDx)"
 

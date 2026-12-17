@@ -1,3 +1,4 @@
+from owrx.live_gain import LiveGainDeviceDescription
 from owrx.source.soapy import SoapyConnectorSource, SoapyConnectorDeviceDescription
 from owrx.form.input import Input
 from owrx.form.input.device import BiasTeeInput
@@ -15,7 +16,7 @@ class HackrfSource(SoapyConnectorSource):
         return "hackrf"
 
 
-class HackrfDeviceDescription(SoapyConnectorDeviceDescription):
+class HackrfDeviceDescription(LiveGainDeviceDescription, SoapyConnectorDeviceDescription):
     def getName(self):
         return "HackRF"
 

@@ -14,6 +14,7 @@ from owrx.modes import Modes, DigitalMode
 from owrx.config import Config
 from owrx.waterfall import WaterfallOptions
 from owrx.websocket import Handler
+from owrx.live_gain import set_live_gain
 from queue import Queue, Full, Empty
 from abc import ABCMeta, abstractmethod
 import json
@@ -115,6 +116,8 @@ class OpenWebRxClient(Client, metaclass=ABCMeta):
 
 class OpenWebRxReceiverClient(OpenWebRxClient, SdrSourceEventClient):
     sdr_config_keys = [
+        "rf_gain",
+        "allow_live_gain",
         "waterfall_levels",
         "waterfall_auto_level_default_mode",
         "samp_rate",
@@ -195,6 +198,12 @@ class OpenWebRxReceiverClient(OpenWebRxClient, SdrSourceEventClient):
                 config["start_offset_freq"] = configProps["start_freq"] - configProps["center_freq"]
             if (changes is None or "profile_id" in changes) and self.sdr is not None:
                 config["sdr_id"] = self.sdr.getId()
+            if self.sdr is not None:
+                config["sdr_type"] = self.sdr.__class__.__name__
+                config["allow_live_gain"] = (
+                    "allow_live_gain" in self.sdr.getProps()
+                    and self.sdr.getProps()["allow_live_gain"] is True
+                )
             self.write_config(config)
 
         def sendBookmarks(*args):
@@ -294,6 +303,12 @@ class OpenWebRxReceiverClient(OpenWebRxClient, SdrSourceEventClient):
                         profile = message["params"]["profile"].split("|")
                         self.setSdr(profile[0])
                         self.sdr.activateProfile(profile[1])
+                elif message["type"] == "sdrcontrol":
+                    if self.sdr is not None:
+                        try:
+                            set_live_gain(self.sdr, message.get("action"), message.get("params"))
+                        except (TypeError, ValueError) as error:
+                            self.write_log_message(str(error))
                 elif message["type"] == "connectionproperties":
                     if "params" in message:
                         self.connectionProperties = message["params"]

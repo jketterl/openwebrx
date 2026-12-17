@@ -32,6 +32,135 @@ var fft_codec;
 var waterfall_setup_done = 0;
 var secondary_fft_size;
 
+var RTL_GAIN_VALUES = [
+    0.0, 0.9, 1.4, 2.7, 3.7, 7.7, 8.7, 12.5, 14.4, 15.7,
+    16.6, 19.7, 20.7, 22.9, 25.4, 28.0, 29.7, 32.8, 33.8, 36.4,
+    37.2, 38.6, 40.2, 42.1, 43.4, 43.9, 44.5, 48.0, 49.6
+];
+var liveGainSdrType = null;
+var liveGainAllowed = false;
+
+function nearestRtlGainIndex(value) {
+    var target = parseFloat(value);
+    if (!Number.isFinite(target)) return null;
+    var nearest = 0;
+    for (var index = 1; index < RTL_GAIN_VALUES.length; index++) {
+        if (Math.abs(RTL_GAIN_VALUES[index] - target) < Math.abs(RTL_GAIN_VALUES[nearest] - target)) {
+            nearest = index;
+        }
+    }
+    return nearest;
+}
+
+function getLiveGainValue() {
+    var raw = parseFloat($("#openwebrx-gain").val());
+    if (liveGainSdrType === "RtlSdrSource") {
+        return RTL_GAIN_VALUES[parseInt(raw, 10)];
+    }
+    return raw;
+}
+
+function updateLiveGainLabel() {
+    var value = getLiveGainValue();
+    if (!Number.isFinite(value)) return;
+    $("#openwebrx-gain-value").text(value.toFixed(1) + " dB");
+}
+
+function updateLiveGainControls(config) {
+    if ("allow_live_gain" in config) liveGainAllowed = config.allow_live_gain === true;
+    if ("sdr_type" in config) {
+        liveGainSdrType = config.sdr_type;
+        var supported = liveGainSdrType === "RtlSdrSource" || liveGainSdrType === "SdrplaySource";
+        $("#openwebrx-live-gain").toggle(supported && liveGainAllowed);
+        if (liveGainSdrType === "RtlSdrSource") {
+            $("#openwebrx-live-gain-label").text("RTL-SDR RF gain");
+            $("#openwebrx-gain").attr({min: 0, max: RTL_GAIN_VALUES.length - 1, step: 1});
+        } else if (liveGainSdrType === "SdrplaySource") {
+            $("#openwebrx-live-gain-label").text("RSP1A RF gain");
+            $("#openwebrx-gain").attr({min: 0, max: 48, step: 1});
+        }
+    }
+    if (!("rf_gain" in config)) return;
+    var value;
+    if (liveGainSdrType === "RtlSdrSource") {
+        value = nearestRtlGainIndex(config.rf_gain);
+    } else if (liveGainSdrType === "SdrplaySource") {
+        value = parseFloat(config.rf_gain);
+        if (!Number.isFinite(value)) return;
+        value = Math.max(0, Math.min(48, value));
+    } else {
+        return;
+    }
+    if (value === null) return;
+    $("#openwebrx-gain").val(value);
+    updateLiveGainLabel();
+    $("#openwebrx-live-gain-status").text("Shared gain");
+}
+
+function sendLiveGain() {
+    updateLiveGainLabel();
+    if (!liveGainAllowed || !ws || ws.readyState !== WebSocket.OPEN) return;
+    var action;
+    if (liveGainSdrType === "RtlSdrSource") {
+        action = "set_rtlsdr_gain";
+    } else if (liveGainSdrType === "SdrplaySource") {
+        action = "set_sdrplay_gain";
+    } else {
+        return;
+    }
+    ws.send(JSON.stringify({
+        type: "sdrcontrol",
+        action: action,
+        params: {gain: getLiveGainValue()}
+    }));
+    $("#openwebrx-live-gain-status").text("Shared gain · applying…");
+}
+
+function parseHackrfGain(value) {
+    if (typeof value !== "string") return null;
+    var parsed = {};
+    value.split(",").forEach(function (item) {
+        var parts = item.split("=");
+        if (parts.length === 2) parsed[parts[0].trim().toUpperCase()] = parseInt(parts[1], 10);
+    });
+    if (["LNA", "AMP", "VGA"].some(function (stage) { return !Number.isInteger(parsed[stage]); })) return null;
+    return parsed;
+}
+
+function updateHackrfGainLabel(stage) {
+    var value = $("#openwebrx-gain-" + stage.toLowerCase()).val();
+    $("#openwebrx-gain-" + stage.toLowerCase() + "-value").text(value + " dB");
+}
+
+function updateHackrfGainControls(config) {
+    if ("sdr_type" in config) {
+        $("#openwebrx-hackrf-live-gain").toggle(config.sdr_type === "HackrfSource" && liveGainAllowed);
+    }
+    if (!("rf_gain" in config)) return;
+    var gain = parseHackrfGain(config.rf_gain);
+    if (!gain) return;
+    ["LNA", "AMP", "VGA"].forEach(function (stage) {
+        $("#openwebrx-gain-" + stage.toLowerCase()).val(gain[stage]);
+        updateHackrfGainLabel(stage);
+    });
+    $("#openwebrx-hackrf-live-gain-status").text("Shared gain");
+}
+
+function sendHackrfGain() {
+    ["LNA", "AMP", "VGA"].forEach(updateHackrfGainLabel);
+    if (!liveGainAllowed || !ws || ws.readyState !== WebSocket.OPEN) return;
+    ws.send(JSON.stringify({
+        type: "sdrcontrol",
+        action: "set_hackrf_gain",
+        params: {
+            LNA: parseInt($("#openwebrx-gain-lna").val(), 10),
+            AMP: parseInt($("#openwebrx-gain-amp").val(), 10),
+            VGA: parseInt($("#openwebrx-gain-vga").val(), 10)
+        }
+    }));
+    $("#openwebrx-hackrf-live-gain-status").text("Shared gain · applying…");
+}
+
 function updateVolume() {
     audioEngine.setVolume(parseFloat($("#openwebrx-panel-volume").val()) / 100);
 }
@@ -724,6 +853,8 @@ function on_ws_recv(evt) {
                 switch (json.type) {
                     case "config":
                         var config = json['value'];
+                        updateLiveGainControls(config);
+                        updateHackrfGainControls(config);
                         if ('waterfall_colors' in config)
                             waterfall_colors = buildWaterfallColors(config['waterfall_colors']);
                         if ('waterfall_levels' in config) {

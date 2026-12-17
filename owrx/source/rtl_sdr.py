@@ -1,3 +1,4 @@
+from owrx.live_gain import LiveGainDeviceDescription
 from owrx.source.connector import ConnectorSource, ConnectorDeviceDescription
 from owrx.command import Flag, Option
 from typing import List
@@ -16,7 +17,7 @@ class RtlSdrSource(ConnectorSource):
         )
 
 
-class RtlSdrDeviceDescription(ConnectorDeviceDescription):
+class RtlSdrDeviceDescription(LiveGainDeviceDescription, ConnectorDeviceDescription):
     def getName(self):
         return "RTL-SDR device"
 
