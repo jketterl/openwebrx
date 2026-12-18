@@ -53,7 +53,8 @@ const { chromium } = require('playwright'),
         await p.locator('#openwebrx-ppm-slider-status').textContent(),
         'Saved for this receiver',
     );
-    await p.locator('#openwebrx-ppm-zero').click();
+    await p.locator('#openwebrx-ppm-exact').fill('0');
+    await p.locator('#openwebrx-ppm-apply').click();
     assert.equal(await p.evaluate(() => sent.pop().params.ppm), 0);
     await p.evaluate(() => {
         PpmSlider.result({ receiver: 'one', ppm: 0, saved: true });
@@ -71,8 +72,7 @@ const { chromium } = require('playwright'),
     }));
     assert.equal(await p.locator('#openwebrx-ppm-exact').getAttribute('min'), '-60');
     assert.equal(await p.locator('#openwebrx-ppm-exact').getAttribute('max'), '60');
-    assert.equal(await p.locator('#openwebrx-ppm-min').textContent(), '−60');
-    assert.equal(await p.locator('#openwebrx-ppm-max').textContent(), '+60');
+    assert.equal(await p.locator('#openwebrx-ppm-min, #openwebrx-ppm-zero, #openwebrx-ppm-max').count(), 0);
     assert.equal(await p.locator('#openwebrx-ppm-slider-value').textContent(), '-53.676003 ppm');
     assert.equal(await p.locator('#openwebrx-ppm-range-notice').isVisible(), false);
     await p.evaluate(() => PpmSlider.config({
